@@ -1,9 +1,8 @@
 import { Injectable, CanActivate, ExecutionContext } from '@nestjs/common';
 import { Observable } from 'rxjs';
-import { JWTPayload } from 'src/common/dto/auth/auth.dto';
 
 // =============================================================================
-// TODO 11: AdminGuard - 관리자 권한 검사 Guard 구현하기
+// TO-DO 11: AdminGuard - 관리자 권한 검사 Guard 구현하기
 // =============================================================================
 // AdminGuard는 요청한 사용자가 관리자(isAdmin)인지 확인하는 Guard입니다.
 // JwtAuthGuard와 함께 사용되며, 예: @UseGuards(JwtAuthGuard, AdminGuard)
@@ -24,7 +23,8 @@ import { JWTPayload } from 'src/common/dto/auth/auth.dto';
 @Injectable()
 export class AdminGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean | Promise<boolean> | Observable<boolean> {
-    // TODO: 요청의 user에서 isAdmin 여부를 확인하여 반환하세요.
-    return false;
+    // TO-DO: 요청의 user에서 isAdmin 여부를 확인하여 반환하세요.
+    const request = context.switchToHttp().getRequest();
+    return !!request.user?.isAdmin;
   }
 }
