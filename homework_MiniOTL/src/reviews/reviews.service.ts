@@ -22,10 +22,10 @@ export class ReviewsService {
     @Inject(forwardRef(() => CoursesService))
     private readonly coursesService: CoursesService,
     private readonly lecturesService: LecturesService,
-  ) { }
+  ) {}
 
   // ===========================================================================
-  // TODO 16: ReviewsService - 리뷰 서비스 핵심 로직 구현하기
+  // TO-DO 16: ReviewsService - 리뷰 서비스 핵심 로직 구현하기
   // ===========================================================================
   // ReviewsService는 리뷰의 생성, 수정, 삭제, 좋아요 등 비즈니스 로직을 담당합니다.
   // 리뷰 작성/수정/삭제 시 과목&강의의 통계(grade, load, speech)도 함께 업데이트합니다.
@@ -117,57 +117,128 @@ export class ReviewsService {
   // ===========================================================================
 
   async createReview(data: CreateReviewDTO) {
-    // TODO: 리뷰 생성 + 과목/강의 통계 업데이트 로직을 구현하세요.
-    return {} as any;
+    // TO-DO: 리뷰 생성 + 과목/강의 통계 업데이트 로직을 구현하세요.
+    const exist = await this.reviewRepository.checkUserReviewExistsForLecture(data.userId, data.lectureId);
+    if (exist) throw new ConflictException("User's review already exists for this lecture");
+
+    const lecture = await this.lecturesService.getLectureWithClasstimesById(data.lectureId);
+    const newReview = await this.reviewRepository.createReview(data);
+
+    try {
+      const changes = {
+        gradeChange: data.grade,
+        loadChange: data.load,
+        speechChange: data.speech,
+        reviewCountChange: 1,
+      };
+      await Promise.all([
+        this.coursesService.updateCourseStats({ ...changes, courseId: lecture.courseId }),
+        this.coursesService.updateCourseLastReviewId(lecture.courseId),
+        this.lecturesService.updateLectureStats({ ...changes, lectureId: data.lectureId }),
+      ]);
+    } catch {
+      throw new InternalServerErrorException('Review creation failed');
+    }
+
+    return newReview;
   }
 
   async updateReviewByUser(data: UpdateReviewDTO) {
-    // TODO: 리뷰 수정 + 권한 검사 + 통계 업데이트 로직을 구현하세요.
-    return {} as any;
+    // TO-DO: 리뷰 수정 + 권한 검사 + 통계 업데이트 로직을 구현하세요.
+    const { id, userId, lectureId, ...rest } = data;
+    const review = await this.getReviewWithId(id);
+
+    if (review.userId !== userId) throw new ForbiddenException('Review can only be updated by its author');
+    if (review.lectureId !== lectureId) throw new NotFoundException('Review not found');
+
+    const lecture = await this.lecturesService.getLectureWithClasstimesById(review.lectureId);
+    const newReview = await this.reviewRepository.updateReview(id, rest);
+    const changes = {
+      gradeChange: data.grade - review.grade,
+      loadChange: data.load - review.load,
+      speechChange: data.speech - review.speech,
+      reviewCountChange: 0,
+    };
+    if (changes.gradeChange || changes.loadChange || changes.speechChange) {
+      await Promise.all([
+        this.coursesService.updateCourseStats({ ...changes, courseId: lecture.courseId }),
+        this.lecturesService.updateLectureStats({ ...changes, lectureId: data.lectureId }),
+      ]);
+    }
+
+    return newReview;
   }
 
   async getReviewWithId(id: number) {
-    // TODO: ID로 리뷰를 조회하세요. 없거나 삭제되었으면 NotFoundException을 throw하세요.
-    throw new NotFoundException('Review not found');
+    // TO-DO: ID로 리뷰를 조회하세요. 없거나 삭제되었으면 NotFoundException을 throw하세요.
+    const review = await this.reviewRepository.getReviewById(id);
+    if (!review) throw new NotFoundException('Review not found');
+    return review;
   }
 
   async getReviewWithLikesById(id: number, userid: number | undefined) {
-    // TODO: 좋아요 정보 포함 리뷰를 조회하세요.
-    return null;
+    // TO-DO: 좋아요 정보 포함 리뷰를 조회하세요.
+    return this.reviewRepository.getReviewWithLikesById(id, userid);
   }
 
   async getReviewsWithLikesByLectureId(lectureId: number, userId: number | undefined) {
-    // TODO: 강의별 리뷰 목록을 조회하세요.
-    return [];
+    // TO-DO: 강의별 리뷰 목록을 조회하세요.
+    return this.reviewRepository.getReviewsWithLikesByLectureId(lectureId, userId);
   }
 
   async getReviewsWithLikesByCourseId(courseId: number, userId: number | undefined) {
-    // TODO: 과목별 리뷰 목록을 조회하세요.
-    return [];
+    // TO-DO: 과목별 리뷰 목록을 조회하세요.
+    return this.reviewRepository.getReviewsWithLikesByCourseId(courseId, userId);
   }
 
   async likeReview(reviewId: number, userId: number) {
-    // TODO: 리뷰 좋아요 로직을 구현하세요. 본인 리뷰는 좋아요 불가.
-    return {} as any;
+    // TO-DO: 리뷰 좋아요 로직을 구현하세요. 본인 리뷰는 좋아요 불가.
+    const review = await this.reviewRepository.getReviewById(reviewId);
+    if (!review) throw new NotFoundException('Review not found');
+    if (review.userId == userId) throw new ForbiddenException('User cannot like own review');
+    return this.reviewRepository.likeReview(reviewId, userId);
   }
 
   async unlikeReview(reviewId: number, userId: number) {
-    // TODO: 리뷰 좋아요 취소 로직을 구현하세요.
-    return {} as any;
+    // TO-DO: 리뷰 좋아요 취소 로직을 구현하세요.
+    const review = await this.reviewRepository.getReviewById(reviewId);
+    if (!review) throw new NotFoundException('Review not found');
+    return this.reviewRepository.unlikeReview(reviewId, userId);
   }
 
   async deleteReviewByAdmin(id: number) {
-    // TODO: 관리자 리뷰 삭제 (신고된 리뷰만 삭제 가능) 로직을 구현하세요.
-    return {} as any;
+    // TO-DO: 관리자 리뷰 삭제 (신고된 리뷰만 삭제 가능) 로직을 구현하세요.
+    const review = await this.reviewRepository.getReviewById(id);
+    if (!review) throw new NotFoundException('Review not found');
+
+    const chk = await this.reportService.checkReportExistsForReview(id);
+    if (!chk) throw new ForbiddenException('Review can only be deleted after being reported');
+
+    const lecture = await this.lecturesService.getLectureWithClasstimesById(review.lectureId);
+    const deletedReview = await this.reviewRepository.deleteReview(id);
+    await this.coursesService.updateCourseLastReviewId(lecture.courseId);
+
+    const changes = {
+      gradeChange: -review.grade,
+      loadChange: -review.load,
+      speechChange: -review.speech,
+      reviewCountChange: -1,
+    };
+    await Promise.all([
+      this.coursesService.updateCourseStats({ ...changes, courseId: lecture.courseId }),
+      this.lecturesService.updateLectureStats({ ...changes, lectureId: lecture.id }),
+    ]);
+
+    return deletedReview;
   }
 
   async getReviewsOfUser(userId: number) {
-    // TODO: 사용자가 작성한 리뷰 목록을 조회하세요.
-    return [];
+    // TO-DO: 사용자가 작성한 리뷰 목록을 조회하세요.
+    return this.reviewRepository.getReviewsWithLikesByUserId(userId);
   }
 
   async getReviewsLikedByUser(userId: number) {
-    // TODO: 사용자가 좋아요한 리뷰 목록을 조회하세요.
-    return [];
+    // TO-DO: 사용자가 좋아요한 리뷰 목록을 조회하세요.
+    return this.reviewRepository.getReviewsWithLikesLikedByUser(userId);
   }
 }
