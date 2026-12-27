@@ -2,7 +2,7 @@ import { Body, Controller, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { Request, Response } from 'express';
 
 import { AuthService } from 'src/auth/auth.service';
-import { CreateUserDTO, UserDTO, toUserDTO } from 'src/common/dto/users/users.dto';
+import { CreateUserDTO, toUserDTO } from 'src/common/dto/users/users.dto';
 import { LocalAuthGuard } from 'src/auth/guard/local-auth.guard';
 import { User } from '@prisma/client';
 import { UsersService } from 'src/users/users.service';
@@ -15,10 +15,10 @@ export class AuthController {
   constructor(
     private readonly usersService: UsersService,
     private readonly authService: AuthService,
-  ) { }
+  ) {}
 
   // ===========================================================================
-  // TODO 7: AuthController - 인증 관련 엔드포인트 구현하기
+  // TO-DO 7: AuthController - 인증 관련 엔드포인트 구현하기
   // ===========================================================================
   // 이 컨트롤러는 'api/auth' 경로에서 로그인, 회원가입, 관리자 전환을 처리합니다.
   //
@@ -69,5 +69,35 @@ export class AuthController {
   //       @Res({ passthrough: true })를 사용하면 return 값이 응답 바디가 됩니다.
   // ===========================================================================
 
-  // TODO: 여기에 login, signup, toggleAdmin 엔드포인트와 setupTokens 메서드를 구현하세요.
+  // TO-DO: 여기에 login, signup, toggleAdmin 엔드포인트와 setupTokens 메서드를 구현하세요.
+
+  @Post('login')
+  @UseGuards(LocalAuthGuard)
+  async login(@Req() req: Request & { user: User }, @Res({ passthrough: true }) res: Response) {
+    await this.setUpTokens(req.user, res);
+    return toUserDTO(req.user);
+  }
+
+  @Post('signup')
+  async signup(@Body() body: CreateUserDTO) {
+    const newUser = await this.usersService.createUser(body);
+    return toUserDTO(newUser);
+  }
+
+  @Post('toggleAdmin')
+  @UseGuards(JwtAuthGuard)
+  async toggleAdmin(@JWTUser() user: JWTPayload, @Res({ passthrough: true }) res: Response) {
+    const updated = await this.usersService.toggleAdmin(user.id);
+    await this.setUpTokens(updated, res);
+    return toUserDTO(updated);
+  }
+
+  private async setUpTokens(user: User, res: Response) {
+    const payload = { id: user.id, isAdmin: user.isAdmin };
+    const access = this.authService.getAccessTokenAndOptions(payload);
+    const refresh = this.authService.getRefreshTokenAndOptions(payload);
+    await this.usersService.updateRefreshToken(user.id, refresh.token);
+    res.cookie('jwt', access.token, access.options);
+    res.cookie('refresh', refresh.token, refresh.options);
+  }
 }
