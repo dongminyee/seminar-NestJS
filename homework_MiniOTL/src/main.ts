@@ -6,7 +6,7 @@ import { ConfigService } from '@nestjs/config';
 import { requestLogMiddlware } from './requestLog.middleware';
 
 // ===========================================================================
-// TODO 27: NestJS 애플리케이션 부트스트랩 구현하기
+// TO-DO 27: NestJS 애플리케이션 부트스트랩 구현하기
 // ===========================================================================
 // NestJS 앱의 진입점입니다. bootstrap 함수에서 앱을 구성합니다.
 //
@@ -22,9 +22,12 @@ import { requestLogMiddlware } from './requestLog.middleware';
 // ===========================================================================
 
 async function bootstrap() {
-  // TODO: NestJS 앱을 생성하고 미들웨어/파이프를 설정하세요.
+  // TO-DO: NestJS 앱을 생성하고 미들웨어/파이프를 설정하세요.
   const app = await NestFactory.create(AppModule);
-  // TODO: cookieParser, ValidationPipe, 조건부 requestLogMiddlware를 등록하세요.
+  app.use(cookieParser());
+  app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true }));
+  if (app.get(ConfigService).get<string>('LOG_REQUESTS') === 'true') app.use(requestLogMiddlware);
+  // TO-DO: cookieParser, ValidationPipe, 조건부 requestLogMiddlware를 등록하세요.
   await app.listen(3000);
 }
 bootstrap();
