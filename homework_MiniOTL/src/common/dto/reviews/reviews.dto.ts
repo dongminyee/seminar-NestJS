@@ -23,8 +23,8 @@ export class ReviewDataDTO {
   speech: number;
 }
 
-export class ReviewCreateBodyDTO extends ReviewDataDTO { }
-export class ReviewUpdateBodyDTO extends ReviewDataDTO { }
+export class ReviewCreateBodyDTO extends ReviewDataDTO {}
+export class ReviewUpdateBodyDTO extends ReviewDataDTO {}
 
 export type CreateReviewDTO = {
   userId: number;
@@ -56,7 +56,7 @@ export type ReviewDTO = {
 };
 
 // ===========================================================================
-// TODO 25: ReviewDTO 변환 함수 구현하기
+// TO-DO 25: ReviewDTO 변환 함수 구현하기
 // ===========================================================================
 // 리뷰 엔티티를 API 응답용 DTO로 변환하는 함수들입니다.
 //
@@ -80,25 +80,25 @@ export type ReviewDTO = {
 
 export const toReviewDTO =
   (currentUserId?: number) =>
-    (review: Review): ReviewDTO => ({
-      // TODO: Review에서 필요한 필드를 추출하고 mine 계산하세요.
-      id: review.id,
-      lectureId: review.lectureId,
-      content: review.content,
-      grade: review.grade,
-      load: review.load,
-      speech: review.speech,
-      mine: false,           // TODO: currentUserId와 비교
-    });
+  (review: Review): ReviewDTO => ({
+    // TO-DO: Review에서 필요한 필드를 추출하고 mine 계산하세요.
+    id: review.id,
+    lectureId: review.lectureId,
+    content: review.content,
+    grade: review.grade,
+    load: review.load,
+    speech: review.speech,
+    mine: review.userId === currentUserId, // TO-DO: currentUserId와 비교
+  });
 
-export type ReviewWithLikesDTO = ReviewDTO & { likes: number, myLike: boolean };
+export type ReviewWithLikesDTO = ReviewDTO & { likes: number; myLike: boolean };
 
 export const toReviewWithLikesDTO = (currentUserId?: number) => {
   const toReview = toReviewDTO(currentUserId);
   return (review: ReviewWithLikes): ReviewWithLikesDTO => ({
-    // TODO: toReview를 스프레드하고 likes와 myLike를 추가하세요.
+    // TO-DO: toReview를 스프레드하고 likes와 myLike를 추가하세요.
     ...toReview(review),
-    likes: 0,              // TODO: review._count.likedUsers
-    myLike: false,         // TODO: review.liked
+    likes: review._count.likedUsers, // TO-DO: review._count.likedUsers
+    myLike: review.liked, // TO-DO: review.liked
   });
 };
