@@ -5,10 +5,10 @@ import { ReportCreateInput } from './repository.dto';
 
 @Injectable()
 export class ReportRepository {
-  constructor(private readonly prisma: PrismaService) { }
+  constructor(private readonly prisma: PrismaService) {}
 
   // ===========================================================================
-  // TODO 22b: ReportRepository - 신고 Prisma 쿼리 구현하기
+  // TO-DO 22b: ReportRepository - 신고 Prisma 쿼리 구현하기
   // ===========================================================================
   //
   // (1) create(data: ReportCreateInput): Promise<Report>
@@ -20,12 +20,13 @@ export class ReportRepository {
   // ===========================================================================
 
   async create(data: ReportCreateInput): Promise<Report> {
-    // TODO: Prisma로 신고를 생성하세요.
-    return {} as any;
+    // TO-DO: Prisma로 신고를 생성하세요.
+    const { userId, reviewId, content } = data;
+    return this.prisma.report.create({ data: { userId, reviewId, content } });
   }
 
   async checkReportExistsForReview(reviewId: number): Promise<boolean> {
-    // TODO: 리뷰에 신고가 있는지 확인하세요.
-    return false;
+    // TO-DO: 리뷰에 신고가 있는지 확인하세요.
+    return (await this.prisma.report.findFirst({ where: { reviewId } })) !== null;
   }
 }
