@@ -8,7 +8,7 @@ import { JWTPayload } from 'src/common/dto/auth/auth.dto';
 import { AuthService } from '../auth.service';
 
 // =============================================================================
-// TODO 10: Refresh Strategy - Passport Refresh Token 전략 구현하기
+// TO-DO 10: Refresh Strategy - Passport Refresh Token 전략 구현하기
 // =============================================================================
 // JWT Access 토큰이 만료되었을 때 Refresh 토큰으로 새 Access 토큰을 발급합니다.
 // JwtAuthGuard가 ['jwt', 'refresh'] 두 전략을 순서대로 시도하므로,
@@ -50,12 +50,17 @@ export class RefreshStrategy extends PassportStrategy(Strategy, 'refresh') {
     private readonly configService: ConfigService,
     private readonly authService: AuthService,
   ) {
-    // TODO: super()를 호출하여 Refresh 토큰 추출/검증 설정을 전달하세요.
-    super({});
+    // TO-DO: super()를 호출하여 Refresh 토큰 추출/검증 설정을 전달하세요.
+    super({
+      jwtFromRequest: ExtractJwt.fromExtractors([(request) => request?.cookies?.refresh]),
+      ignoreExpiration: false,
+      secretOrKey: configService.get('JWT_REFRESH_TOKEN_SECRET'),
+      passReqToCallback: true,
+    });
   }
 
   async validate(request: Request, payload: JWTPayload) {
-    // TODO: Refresh 토큰을 검증하고 새 Access 토큰을 생성하여 반환하세요.
-    return null;
+    // TO-DO: Refresh 토큰을 검증하고 새 Access 토큰을 생성하여 반환하세요.
+    return this.authService.validateRefreshAndGenerateAccessToken(payload.id, request.cookies.refresh);
   }
 }
