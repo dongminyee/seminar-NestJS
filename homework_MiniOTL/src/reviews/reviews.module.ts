@@ -7,7 +7,7 @@ import { CoursesModule } from 'src/courses/courses.module';
 import { LecturesModule } from 'src/lectures/lectures.module';
 
 // =============================================================================
-// TODO 1: NestJS Module 설정하기
+// TO-DO 1: NestJS Module 설정하기
 // =============================================================================
 // 이 파일은 ReviewsModule의 모듈 설정 파일입니다.
 // NestJS에서 모듈(@Module)은 애플리케이션의 구조를 조직화하는 핵심 단위입니다.
@@ -34,6 +34,10 @@ import { LecturesModule } from 'src/lectures/lectures.module';
 // 힌트: forwardRef는 '@nestjs/common'에서 import할 수 있습니다.
 // =============================================================================
 @Module({
-  // TODO: 여기에 providers, imports, exports, controllers를 설정하세요.
+  // TO-DO: 여기에 providers, imports, exports, controllers를 설정하세요.
+  providers: [ReviewsService, ReportsService],
+  imports: [PrismaModule, forwardRef(() => CoursesModule), LecturesModule],
+  exports: [ReviewsService],
+  controllers: [ReviewsController],
 })
-export class ReviewsModule { }
+export class ReviewsModule {}
