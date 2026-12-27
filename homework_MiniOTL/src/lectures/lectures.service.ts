@@ -4,10 +4,10 @@ import { LectureStatUpdateInput } from 'src/prisma/repositories/repository.dto';
 
 @Injectable()
 export class LecturesService {
-  constructor(private readonly lecturesRepository: LectureRepository) { }
+  constructor(private readonly lecturesRepository: LectureRepository) {}
 
   // ===========================================================================
-  // TODO 20: LecturesService - 강의 서비스 구현하기
+  // TO-DO 20: LecturesService - 강의 서비스 구현하기
   // ===========================================================================
   // LecturesService는 강의 조회 및 통계 업데이트를 담당합니다.
   //
@@ -26,11 +26,14 @@ export class LecturesService {
   // ===========================================================================
 
   async getLectureWithClasstimesById(id: number) {
-    // TODO: 강의를 수업시간 포함 조회하세요. 없으면 NotFoundException을 throw하세요.
-    throw new NotFoundException('Lecture not found');
+    // TO-DO: 강의를 수업시간 포함 조회하세요. 없으면 NotFoundException을 throw하세요.
+    const lecture = await this.lecturesRepository.getLectureWithClasstimesById(id);
+    if (!lecture) throw new NotFoundException('Lecture not found');
+    return lecture;
   }
 
   async updateLectureStats(data: LectureStatUpdateInput) {
-    // TODO: 강의의 통계 정보를 업데이트하세요.
+    // TO-DO: 강의의 통계 정보를 업데이트하세요.
+    return this.lecturesRepository.updateLectureStats(data);
   }
 }
