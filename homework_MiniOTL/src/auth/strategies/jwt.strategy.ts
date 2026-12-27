@@ -6,9 +6,8 @@ import { ExtractJwt, Strategy } from 'passport-jwt';
 import { JWTPayload } from 'src/common/dto/auth/auth.dto';
 import { UsersService } from 'src/users/users.service';
 
-
 // =============================================================================
-// TODO 8: JWT Strategy - Passport JWT 인증 전략 구현하기
+// TO-DO 8: JWT Strategy - Passport JWT 인증 전략 구현하기
 // =============================================================================
 // PassportStrategy를 상속하여 JWT 토큰 기반 인증 전략을 구현합니다.
 // 이 전략은 HTTP 요청의 쿠키에서 JWT 토큰을 추출하고 검증합니다.
@@ -49,12 +48,16 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     private readonly configService: ConfigService,
     private readonly usersService: UsersService,
   ) {
-    // TODO: super()를 호출하여 JWT 추출/검증 설정을 전달하세요.
-    super({});
+    // TO-DO: super()를 호출하여 JWT 추출/검증 설정을 전달하세요.
+    super({
+      jwtFromRequest: ExtractJwt.fromExtractors([(request) => request?.cookies?.jwt]),
+      ignoreExpiration: false,
+      secretOrKey: configService.get('JWT_ACCESS_TOKEN_SECRET'),
+    });
   }
 
   async validate(payload: JWTPayload) {
-    // TODO: 검증된 payload를 반환하세요.
-    return null;
+    // TO-DO: 검증된 payload를 반환하세요.
+    return payload;
   }
 }
