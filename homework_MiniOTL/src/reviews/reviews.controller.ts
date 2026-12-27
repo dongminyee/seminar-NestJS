@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Param, ParseIntPipe, Post, UseGuards } from '@nestjs/common';
 import { ReviewsService } from './reviews.service';
 import { ReportsService } from './report.service';
 import { ReportCreateBodyDTO, toReportDTO } from 'src/common/dto/reviews/report.dto';
@@ -12,10 +12,10 @@ export class ReviewsController {
   constructor(
     private readonly reviewsService: ReviewsService,
     private readonly reportService: ReportsService,
-  ) { }
+  ) {}
 
   // ===========================================================================
-  // TODO 17: ReviewsController - 리뷰 좋아요/신고 엔드포인트 구현하기
+  // TO-DO 17: ReviewsController - 리뷰 좋아요/신고 엔드포인트 구현하기
   // ===========================================================================
   // 이 컨트롤러는 'api/reviews' 경로에서 리뷰 좋아요/취소와 신고 기능을 처리합니다.
   // 모든 엔드포인트는 @UseGuards(JwtAuthGuard)로 JWT 인증이 필요합니다.
@@ -51,5 +51,30 @@ export class ReviewsController {
   // 힌트: 커링 함수는 toReviewWithLikesDTO(user.id)(result) 형태로 호출합니다.
   // ===========================================================================
 
-  // TODO: 여기에 likeReview, unlikeReview, createReport 엔드포인트를 구현하세요.
+  // TO-DO: 여기에 likeReview, unlikeReview, createReport 엔드포인트를 구현하세요.
+
+  @Post(':reviewId/likes')
+  @UseGuards(JwtAuthGuard)
+  async like(@JWTUser() user: JWTPayload, @Param('reviewId', ParseIntPipe) reviewId: number) {
+    const rst = await this.reviewsService.likeReview(reviewId, user.id);
+    return toReviewWithLikesDTO(user.id)(rst);
+  }
+
+  @Delete(':reviewId/likes')
+  @UseGuards(JwtAuthGuard)
+  async unlike(@JWTUser() user: JWTPayload, @Param('reviewId', ParseIntPipe) reviewId: number) {
+    const rst = await this.reviewsService.unlikeReview(reviewId, user.id);
+    return toReviewWithLikesDTO(user.id)(rst);
+  }
+
+  @Post(':reviewId/report')
+  @UseGuards(JwtAuthGuard)
+  async report(
+    @JWTUser() user: JWTPayload,
+    @Param('reviewId', ParseIntPipe) reviewId: number,
+    @Body() data: ReportCreateBodyDTO,
+  ) {
+    const rst = await this.reportService.createReport({ userId: user.id, reviewId, content: data.content });
+    return toReportDTO(rst);
+  }
 }
