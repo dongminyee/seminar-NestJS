@@ -10,7 +10,7 @@ export class TimetablesService {
   constructor(
     private readonly timetableRepository: TimetableRepository,
     private readonly lecturesService: LecturesService,
-  ) { }
+  ) {}
 
   async createTimetableForUser(data: CreateTimetableDTO) {
     return this.timetableRepository.create(data);
@@ -27,7 +27,7 @@ export class TimetablesService {
   }
 
   // ===========================================================================
-  // TODO 4: Service의 비즈니스 로직 구현하기
+  // TO-DO 4: Service의 비즈니스 로직 구현하기
   // ===========================================================================
   // NestJS의 Service는 비즈니스 로직을 캡슐화하는 계층입니다.
   // Controller에서 호출되며, Repository를 통해 데이터에 접근합니다.
@@ -71,16 +71,33 @@ export class TimetablesService {
   //       LecturewithClassTimes, TimetableWithLectureTimes 타입은 이미 import되어 있습니다.
   // ===========================================================================
   async addLectureToTimetableForUser(userId: number, timetableId: number, lectureId: number) {
-    // TODO: 여기에 시간표에 강의 추가 로직을 구현하세요.
+    // TO-DO: 여기에 시간표에 강의 추가 로직을 구현하세요.
+    const [table, lecture] = await Promise.all([
+      this.timetableRepository.getTimetableWithLectureTimesById(timetableId),
+      this.lecturesService.getLectureWithClasstimesById(lectureId),
+    ]);
+    if (!table || table.userId !== userId) throw new NotFoundException('Timetable not found');
+    if (lecture.year !== table.year || lecture.season !== table.season)
+      throw new BadRequestException('Can only add lectures on same semester to timetable');
+    if (table.lectures.some((l) => l.id == lectureId)) throw new BadRequestException('Lecture already in timetable');
+    if (this.checkLectureTimeConflict(lecture, table)) throw new BadRequestException('Lecture time conflict');
+
+    return this.timetableRepository.addLectureToTimetable(timetableId, lectureId);
   }
 
   private checkLectureTimeConflict(lecture: LecturewithClassTimes, timetable: TimetableWithLectureTimes) {
-    // TODO: 여기에 시간 충돌 검사 로직을 구현하세요.
+    // TO-DO: 여기에 시간 충돌 검사 로직을 구현하세요.
+    const chk = lecture.classTimes.some((c1) =>
+      timetable.lectures.some((l) => l.classTimes.some((c2) => this.checkClasstimeOverlap(c1, c2))),
+    );
+    if (chk) return true;
     return false;
   }
 
   private checkClasstimeOverlap(a: ClassTime, b: ClassTime) {
-    // TODO: 여기에 두 수업 시간 겹침 판단 로직을 구현하세요.
+    // TO-DO: 여기에 두 수업 시간 겹침 판단 로직을 구현하세요.
+    if (a.day != b.day) return false;
+    if (a.startTime < b.endTime && a.endTime > b.startTime) return true;
     return false;
   }
 
