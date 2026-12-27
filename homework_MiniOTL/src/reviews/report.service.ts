@@ -9,10 +9,10 @@ export class ReportsService {
     private readonly reportRepository: ReportRepository,
     @Inject(forwardRef(() => ReviewsService))
     private readonly reviewsService: ReviewsService,
-  ) { }
+  ) {}
 
   // ===========================================================================
-  // TODO 18: ReportsService - 신고 서비스 구현하기
+  // TO-DO 18: ReportsService - 신고 서비스 구현하기
   // ===========================================================================
   // ReportsService는 리뷰 신고 기능의 비즈니스 로직을 담당합니다.
   //
@@ -34,12 +34,14 @@ export class ReportsService {
   // ===========================================================================
 
   async createReport(data: ReportCreateDTO) {
-    // TODO: 리뷰 신고 로직을 구현하세요. 본인 리뷰는 신고 불가.
-    return {} as any;
+    // TO-DO: 리뷰 신고 로직을 구현하세요. 본인 리뷰는 신고 불가.
+    const review = await this.reviewsService.getReviewWithId(data.reviewId);
+    if (review.userId === data.userId) throw new NotFoundException('User cannot report their own review');
+    return this.reportRepository.create(data);
   }
 
   async checkReportExistsForReview(reviewId: number) {
-    // TODO: 리뷰에 신고가 있는지 확인하세요.
-    return false;
+    // TO-DO: 리뷰에 신고가 있는지 확인하세요.
+    return this.reportRepository.checkReportExistsForReview(reviewId);
   }
 }
