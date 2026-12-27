@@ -25,7 +25,7 @@ export type CourseResponseDTO = {
 };
 
 // ===========================================================================
-// TODO 24: CourseDTO 변환 함수 구현하기
+// TO-DO 24: CourseDTO 변환 함수 구현하기
 // ===========================================================================
 // 이 파일에는 Course 엔티티를 API 응답용 DTO로 변환하는 함수들이 있습니다.
 //
@@ -50,21 +50,21 @@ export type CourseResponseDTO = {
 // ===========================================================================
 
 export function courseWithDeptToCourseDTO(course: CourseWithDept): CourseResponseDTO {
-  // TODO: CourseWithDept를 CourseResponseDTO로 변환하세요.
+  // TO-DO: CourseWithDept를 CourseResponseDTO로 변환하세요.
   // courseCode = deptCode + courseNumCode, grade/load/speech = sum / reviewCount (0으로 나누기 방지)
   return {
     id: course.id,
     nameKo: course.nameKo,
     nameEn: course.nameEn,
-    courseCode: '',        // TODO
+    courseCode: `${course.department.deptCode}${course.courseNumCode}`, // TO-DO
     courseNumCode: course.courseNumCode,
     lectureTime: course.lectureTime,
     labTime: course.labTime,
     credit: course.credit,
-    department: {} as any, // TODO
-    grade: 0,              // TODO
-    load: 0,               // TODO
-    speech: 0,             // TODO
+    department: toDepartmentDTO(course.department), // TO-DO
+    grade: course.reviewCount > 0 ? course.sumGrade / course.reviewCount : 0, // TO-DO
+    load: course.reviewCount > 0 ? course.sumLoad / course.reviewCount : 0, // TO-DO
+    speech: course.reviewCount > 0 ? course.sumSpeech / course.reviewCount : 0, // TO-DO
   };
 }
 
@@ -72,31 +72,38 @@ export type CourseWithUnseenReviewResponseDTO = CourseResponseDTO & { unseenRevi
 export function toCourseWithUnseenReviewDTO(
   course: CourseWithDeptAndLastSeenReview,
 ): CourseWithUnseenReviewResponseDTO {
-  // TODO: 안 읽은 리뷰가 있는지 계산하여 반환하세요.
+  // TO-DO: 안 읽은 리뷰가 있는지 계산하여 반환하세요.
   return {
     ...courseWithDeptToCourseDTO(course),
-    unseenReview: false,   // TODO
+    unseenReview: (course.lastReviewId ?? 0) > (course.userLastSeenReviewOnCourse?.[0]?.lastSeenReviewId ?? 0), // TO-DO
   };
 }
 
 export type CourseWithLecturesResponseDTO = CourseResponseDTO & { lectures: LectureWithProfessorResponseDTO[] };
 
 export function toCourseWithLecturesDTO(course: CourseWithIncludes): CourseWithLecturesResponseDTO {
-  // TODO: 강의 목록을 포함하여 변환하세요.
+  // TO-DO: 강의 목록을 포함하여 변환하세요.
   return {
     ...courseWithDeptToCourseDTO(course),
-    lectures: [],          // TODO
+    lectures: course.lectures.map(toLectureWithProfessorResponseDTO), // TO-DO
   };
+}
+
+function parseNumberList({ value }: { value: unknown }) {
+  const values = Array.isArray(value) ? value : [value];
+  return values.flatMap((item) =>
+    typeof item === 'string' ? item.split(',').map((part) => (/^\d+$/.test(part.trim()) ? Number(part) : NaN)) : [NaN],
+  );
 }
 
 export class CourseFindQueryDTO {
   @IsOptional()
-  @Transform(({ value }) => value.split(',').map((s) => parseInt(s)))
+  @Transform(parseNumberList)
   @IsInt({ each: true })
   readonly departments?: number[];
 
   @IsOptional()
-  @Transform(({ value }) => value.split(',').map((s) => parseInt(s)))
+  @Transform(parseNumberList)
   @IsInt({ each: true })
   readonly codePrefixes?: number[];
 
