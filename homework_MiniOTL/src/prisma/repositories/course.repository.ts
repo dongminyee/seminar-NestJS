@@ -16,7 +16,7 @@ export type CourseFindFilter = {
 
 @Injectable()
 export class CourseRepository {
-  constructor(private readonly prisma: PrismaService) { }
+  constructor(private readonly prisma: PrismaService) {}
 
   async getCourseWithLectures(id: number): Promise<CourseWithIncludes | null> {
     return await this.prisma.course.findUnique({
@@ -38,7 +38,7 @@ export class CourseRepository {
   }
 
   // ===========================================================================
-  // TODO 5: Repository의 복합 필터 쿼리 구현하기
+  // TO-DO 5: Repository의 복합 필터 쿼리 구현하기
   // ===========================================================================
   // Repository는 데이터베이스 접근 로직을 캡슐화하는 계층입니다.
   // Prisma ORM을 사용하여 타입 안전한 쿼리를 작성합니다.
@@ -81,8 +81,28 @@ export class CourseRepository {
     filter: CourseFindFilter,
     userId?: number,
   ): Promise<CourseWithDept[] | CourseWithDeptAndLastSeenReview[]> {
-    // TODO: 여기에 복합 필터 쿼리를 구현하세요.
-    return [];
+    // TO-DO: 여기에 복합 필터 쿼리를 구현하세요.
+    return await this.prisma.course.findMany({
+      where: {
+        AND: [
+          filter.departments ? { departmentId: { in: filter.departments } } : {},
+          filter.codePrefixes
+            ? {
+                OR: filter.codePrefixes.map((p) => ({ courseNumCode: { gte: p * 100, lt: (p + 1) * 100 } })),
+              }
+            : {},
+          filter.keyword
+            ? {
+                OR: [{ nameKo: { contains: filter.keyword } }, { nameEn: { contains: filter.keyword } }],
+              }
+            : {},
+        ],
+      },
+      include: {
+        department: true,
+        userLastSeenReviewOnCourse: userId === undefined ? false : { where: { userId } },
+      },
+    });
   }
 
   async updateCourseStats(data: CourseStatUpdateInput) {
