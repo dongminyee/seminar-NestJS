@@ -1,6 +1,6 @@
-import { Controller, Get, UseGuards, NotFoundException } from '@nestjs/common';
+import { Controller, Get, UseGuards } from '@nestjs/common';
 import { UsersService } from './users.service';
-import { UserProfileDTO, toUserProfileDTO } from 'src/common/dto/users/users.dto';
+import { toUserProfileDTO } from 'src/common/dto/users/users.dto';
 import { JWTPayload } from 'src/common/dto/auth/auth.dto';
 import { JwtAuthGuard } from 'src/auth/guard/jwt-auth.guard';
 import { JWTUser } from 'src/common/decorators/jwtuser.decorator';
@@ -12,10 +12,10 @@ export class UsersController {
   constructor(
     private readonly usersService: UsersService,
     private readonly reviewsService: ReviewsService,
-  ) { }
+  ) {}
 
   // ===========================================================================
-  // TODO 3: Controller의 라우트 핸들러 구현하기
+  // TO-DO 3: Controller의 라우트 핸들러 구현하기
   // ===========================================================================
   // NestJS의 Controller는 HTTP 요청을 받아 적절한 서비스 메서드를 호출하고
   // 응답을 반환하는 역할을 합니다.
@@ -57,5 +57,26 @@ export class UsersController {
   //       @JWTUser() 데코레이터로 JWT payload를 파라미터로 받을 수 있습니다.
   // ===========================================================================
 
-  // TODO: 여기에 3개의 라우트 핸들러를 구현하세요.
+  // TO-DO: 여기에 3개의 라우트 핸들러를 구현하세요.
+
+  @Get('profile')
+  @UseGuards(JwtAuthGuard)
+  async profile(@JWTUser() payload: JWTPayload) {
+    const exstUser = await this.usersService.getUserWithDeptById(payload.id);
+    return toUserProfileDTO(exstUser);
+  }
+
+  @Get('reviews')
+  @UseGuards(JwtAuthGuard)
+  async reviews(@JWTUser() payload: JWTPayload) {
+    const list = await this.reviewsService.getReviewsOfUser(payload.id);
+    return list.map(toReviewWithLikesDTO(payload.id));
+  }
+
+  @Get('reviews/likes')
+  @UseGuards(JwtAuthGuard)
+  async likedReviews(@JWTUser() payload: JWTPayload) {
+    const list = await this.reviewsService.getReviewsLikedByUser(payload.id);
+    return list.map(toReviewWithLikesDTO(payload.id));
+  }
 }
