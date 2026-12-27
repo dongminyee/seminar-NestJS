@@ -2,7 +2,6 @@ import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from
 import { Reflector } from '@nestjs/core';
 import { AuthGuard } from '@nestjs/passport';
 import { IS_PUBLIC_KEY } from '../decorator/skip-auth.decorator';
-import { JWTPayload, TokenRefreshPayload } from 'src/common/dto/auth/auth.dto';
 import { RefreshTokenInvalidException } from '../refresh.exception';
 
 @Injectable()
@@ -12,7 +11,7 @@ export class JwtAuthGuard extends AuthGuard(['jwt', 'refresh']) implements CanAc
   }
 
   // ===========================================================================
-  // TODO 2: Guard의 canActivate 메서드 구현하기
+  // TO-DO 2: Guard의 canActivate 메서드 구현하기
   // ===========================================================================
   // NestJS의 Guard는 요청이 라우트 핸들러에 도달하기 전에 인가(Authorization)를
   // 검사하는 역할을 합니다. canActivate 메서드가 true를 반환하면 요청이 허용되고,
@@ -46,7 +45,33 @@ export class JwtAuthGuard extends AuthGuard(['jwt', 'refresh']) implements CanAc
   // 힌트: context.switchToHttp().getRequest() / .getResponse()로 HTTP 객체에 접근합니다.
   // ===========================================================================
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    // TODO: 여기에 Guard 로직을 구현하세요.
-    return false;
+    // TO-DO: 여기에 Guard 로직을 구현하세요.
+
+    const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    try {
+      if (await super.canActivate(context)) {
+        const request = context.switchToHttp().getRequest();
+        const response = context.switchToHttp().getResponse();
+
+        if ('access' in request.user) {
+          const { access, ...newPayload } = request.user;
+          request.user = newPayload;
+          response.cookie('jwt', access.token, access.options);
+        }
+
+        return true;
+      }
+      if (isPublic) return true;
+      return false;
+    } catch (error) {
+      if (error instanceof RefreshTokenInvalidException) {
+        throw new UnauthorizedException('Invalid refresh token');
+      }
+      if (isPublic) return true;
+      throw error;
+    }
   }
 }
