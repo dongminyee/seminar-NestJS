@@ -12,10 +12,10 @@ export class UsersService {
   constructor(
     private readonly userRepository: UserRepository,
     private readonly configService: ConfigService,
-  ) { }
+  ) {}
 
   // ===========================================================================
-  // TODO 13: UsersService - 사용자 서비스 구현하기
+  // TO-DO 13: UsersService - 사용자 서비스 구현하기
   // ===========================================================================
   // UsersService는 사용자 관련 비즈니스 로직을 담당합니다.
   //
@@ -59,31 +59,52 @@ export class UsersService {
   // ===========================================================================
 
   async createUser(data: CreateUserDTO) {
-    // TODO: 이메일 중복 확인 후 비밀번호를 해싱하여 사용자를 생성하세요.
-    return {} as any;
+    // TO-DO: 이메일 중복 확인 후 비밀번호를 해싱하여 사용자를 생성하세요.
+    const exstUser = await this.userRepository.getByEmail(data.email);
+    if (exstUser) {
+      throw new ConflictException('Email already exists');
+    }
+    const rounds = Number(this.configService.get('BCRYPT_SALT_ROUNDS') ?? DEFAULT_SALT_ROUNDS);
+    const hashed = await bcrypt.hash(data.password, rounds);
+    return this.userRepository.create({
+      email: data.email,
+      firstName: data.firstName,
+      lastName: data.lastName,
+      departmentId: data.departmentId,
+      encryptedPassword: hashed,
+    });
   }
 
   async updateRefreshToken(userId: number, refreshToken: string) {
-    // TODO: 사용자의 Refresh Token을 DB에 저장하세요.
+    // TO-DO: 사용자의 Refresh Token을 DB에 저장하세요.
+    return this.userRepository.updateRefreshToken(userId, refreshToken);
   }
 
   async getUserById(id: number) {
-    // TODO: ID로 사용자를 조회하세요. 없으면 NotFoundException을 throw하세요.
-    throw new NotFoundException('User not found');
+    // TO-DO: ID로 사용자를 조회하세요. 없으면 NotFoundException을 throw하세요.
+    const exstUser = await this.userRepository.getById(id);
+    if (!exstUser) throw new NotFoundException('User not found');
+    return exstUser;
   }
 
   async getUserWithDeptById(id: number) {
-    // TODO: ID로 사용자를 학과 정보 포함 조회하세요. 없으면 NotFoundException을 throw하세요.
-    throw new NotFoundException('User not found');
+    // TO-DO: ID로 사용자를 학과 정보 포함 조회하세요. 없으면 NotFoundException을 throw하세요.
+    const exstUser = await this.userRepository.getUserWithDeptById(id);
+    if (!exstUser) throw new NotFoundException('User not found');
+    return exstUser;
   }
 
   async getByEmail(email: string) {
-    // TODO: 이메일로 사용자를 조회하세요. 없으면 NotFoundException을 throw하세요.
-    throw new NotFoundException('User not found');
+    // TO-DO: 이메일로 사용자를 조회하세요. 없으면 NotFoundException을 throw하세요.
+    const exstUser = await this.userRepository.getByEmail(email);
+    if (!exstUser) throw new NotFoundException('User not found');
+    return exstUser;
   }
 
   async toggleAdmin(id: number) {
-    // TODO: 사용자의 관리자 권한을 토글하세요.
-    return {} as any;
+    // TO-DO: 사용자의 관리자 권한을 토글하세요.
+    const exstUser = await this.userRepository.getById(id);
+    if (!exstUser) throw new NotFoundException('User not found');
+    return this.userRepository.setAdmin(id, !exstUser?.isAdmin);
   }
 }
