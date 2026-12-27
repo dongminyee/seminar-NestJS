@@ -9,7 +9,7 @@ import { TimetableRepository } from './repositories/timetable.repository';
 import { UserLastSeenReviewOnCourseRepository } from './repositories/userLastSeenReviewOnCourse.repository';
 
 // ===========================================================================
-// TODO 29: PrismaModule - 데이터베이스 모듈 구성하기
+// TO-DO 29: PrismaModule - 데이터베이스 모듈 구성하기
 // ===========================================================================
 // PrismaModule은 모든 Repository와 PrismaService를
 // 다른 모듈에서 사용할 수 있도록 제공합니다.
@@ -32,8 +32,26 @@ import { UserLastSeenReviewOnCourseRepository } from './repositories/userLastSee
 // ===========================================================================
 
 @Module({
-  // TODO: providers와 exports 배열을 채우세요.
-  providers: [PrismaService, UserRepository, CourseRepository, LectureRepository, ReviewRepository, ReportRepository, TimetableRepository, UserLastSeenReviewOnCourseRepository],
-  exports: [PrismaService, UserRepository, CourseRepository, LectureRepository, ReviewRepository, ReportRepository, TimetableRepository, UserLastSeenReviewOnCourseRepository],
+  // TO-DO: providers와 exports 배열을 채우세요.
+  providers: [
+    PrismaService,
+    UserRepository,
+    CourseRepository,
+    LectureRepository,
+    ReviewRepository,
+    ReportRepository,
+    TimetableRepository,
+    UserLastSeenReviewOnCourseRepository,
+  ],
+  exports: [
+    PrismaService,
+    UserRepository,
+    CourseRepository,
+    LectureRepository,
+    ReviewRepository,
+    ReportRepository,
+    TimetableRepository,
+    UserLastSeenReviewOnCourseRepository,
+  ],
 })
-export class PrismaModule { }
+export class PrismaModule {}
