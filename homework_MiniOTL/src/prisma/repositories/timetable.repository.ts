@@ -1,9 +1,10 @@
-import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
 import { TimetableCreateInput, TimetableWithFullLectures, TimetableWithLectureTimes } from './repository.dto';
 
 // ===========================================================================
-// TODO 23: TimetableRepository - 시간표 Prisma 쿼리 구현하기
+// TO-DO 23: TimetableRepository - 시간표 Prisma 쿼리 구현하기
 // ===========================================================================
 // TimetableRepository는 시간표 CRUD 및 강의 연결/제거를 담당합니다.
 //
@@ -42,41 +43,73 @@ import { TimetableCreateInput, TimetableWithFullLectures, TimetableWithLectureTi
 //     - connect 대신 disconnect 사용
 // ===========================================================================
 
-// TODO: TIMETABLE_WITH_FULL_LECTURES_INCLUDE 상수를 정의하세요.
+// TO-DO: TIMETABLE_WITH_FULL_LECTURES_INCLUDE 상수를 정의하세요.
 // 힌트: lectures의 course(+department), professor, classTimes를 모두 include합니다.
-const TIMETABLE_WITH_FULL_LECTURES_INCLUDE = {} as const;
+const TIMETABLE_WITH_FULL_LECTURES_INCLUDE = {
+  lectures: {
+    include: {
+      course: { include: { department: true } },
+      professor: true,
+      classTimes: true,
+    },
+  },
+} as const;
 
 @Injectable()
 export class TimetableRepository {
-  constructor(private readonly prisma: PrismaService) { }
+  constructor(private readonly prisma: PrismaService) {}
 
   async create(data: TimetableCreateInput) {
-    // TODO: 시간표를 생성하세요.
-    return {} as any;
+    // TO-DO: 시간표를 생성하세요.
+    try {
+      return await this.prisma.timetable.create({ data });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003') {
+        throw new NotFoundException('User or semester not found');
+      }
+      throw error;
+    }
   }
 
   async getTimetableWithLectureTimesById(id: number): Promise<TimetableWithLectureTimes | null> {
-    // TODO: classTimes를 포함하여 시간표를 조회하세요.
-    return null;
+    // TO-DO: classTimes를 포함하여 시간표를 조회하세요.
+    return this.prisma.timetable.findUnique({
+      where: { id },
+      include: { lectures: { include: { classTimes: true } } },
+    });
   }
 
   async getTimetableWithLecturesById(id: number): Promise<TimetableWithFullLectures | null> {
-    // TODO: 전체 강의 정보를 포함하여 시간표를 조회하세요.
-    return null;
+    // TO-DO: 전체 강의 정보를 포함하여 시간표를 조회하세요.
+    return this.prisma.timetable.findUnique({
+      where: { id },
+      include: TIMETABLE_WITH_FULL_LECTURES_INCLUDE,
+    });
   }
 
   async getUserTimetablesWithLectures(userId: number): Promise<TimetableWithFullLectures[]> {
-    // TODO: 사용자의 모든 시간표를 조회하세요.
-    return [];
+    // TO-DO: 사용자의 모든 시간표를 조회하세요.
+    return this.prisma.timetable.findMany({
+      where: { userId },
+      include: TIMETABLE_WITH_FULL_LECTURES_INCLUDE,
+    });
   }
 
   async addLectureToTimetable(timetableId: number, lectureId: number): Promise<TimetableWithFullLectures> {
-    // TODO: M:N 관계에서 connect로 강의를 시간표에 추가하세요.
-    return {} as any;
+    // TO-DO: M:N 관계에서 connect로 강의를 시간표에 추가하세요.
+    return this.prisma.timetable.update({
+      where: { id: timetableId },
+      data: { lectures: { connect: { id: lectureId } } },
+      include: TIMETABLE_WITH_FULL_LECTURES_INCLUDE,
+    });
   }
 
   async removeLectureFromTimetable(timetableId: number, lectureId: number): Promise<TimetableWithFullLectures> {
-    // TODO: M:N 관계에서 disconnect로 강의를 시간표에서 제거하세요.
-    return {} as any;
+    // TO-DO: M:N 관계에서 disconnect로 강의를 시간표에서 제거하세요.
+    return this.prisma.timetable.update({
+      where: { id: timetableId },
+      data: { lectures: { disconnect: { id: lectureId } } },
+      include: TIMETABLE_WITH_FULL_LECTURES_INCLUDE,
+    });
   }
 }
