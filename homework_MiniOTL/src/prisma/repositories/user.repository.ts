@@ -1,14 +1,14 @@
-import { Injectable } from '@nestjs/common';
-import { User } from '@prisma/client';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma, User } from '@prisma/client';
 import { PrismaService } from '../prisma.service';
 import { UserCreateDTO, UserWithDept } from './repository.dto';
 
 @Injectable()
 export class UserRepository {
-  constructor(private readonly prisma: PrismaService) { }
+  constructor(private readonly prisma: PrismaService) {}
 
   // ===========================================================================
-  // TODO 21: UserRepository - Prisma 사용자 CRUD 구현하기
+  // TO-DO 21: UserRepository - Prisma 사용자 CRUD 구현하기
   // ===========================================================================
   // UserRepository는 Prisma Client를 사용하여 User 테이블에 접근합니다.
   // this.prisma.user 객체의 create, update, findUnique 등을 사용합니다.
@@ -37,32 +37,49 @@ export class UserRepository {
   // ===========================================================================
 
   async create(data: UserCreateDTO): Promise<User> {
-    // TODO: Prisma user.create로 사용자를 생성하세요. department는 connect로 연결.
-    return {} as any;
+    // TO-DO: Prisma user.create로 사용자를 생성하세요. department는 connect로 연결.
+    try {
+      return await this.prisma.user.create({
+        data: {
+          email: data.email,
+          encryptedPassword: data.encryptedPassword,
+          firstName: data.firstName,
+          lastName: data.lastName,
+          isAdmin: data.isAdmin,
+          department: { connect: { id: data.departmentId } },
+        },
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError) {
+        if (error.code === 'P2025') throw new NotFoundException('Department not found');
+        if (error.code === 'P2002') throw new ConflictException('Email already exists');
+      }
+      throw error;
+    }
   }
 
   async updateRefreshToken(userId: number, refreshToken: string): Promise<User> {
-    // TODO: Prisma user.update로 refreshToken을 업데이트하세요.
-    return {} as any;
+    // TO-DO: Prisma user.update로 refreshToken을 업데이트하세요.
+    return this.prisma.user.update({ where: { id: userId }, data: { refreshToken } });
   }
 
   async getUserWithDeptById(id: number): Promise<UserWithDept | null> {
-    // TODO: Prisma user.findUnique로 department include하여 조회하세요.
-    return null;
+    // TO-DO: Prisma user.findUnique로 department include하여 조회하세요.
+    return this.prisma.user.findUnique({ where: { id }, include: { department: true } });
   }
 
   async getById(id: number): Promise<User | null> {
-    // TODO: Prisma user.findUnique로 ID로 조회하세요.
-    return null;
+    // TO-DO: Prisma user.findUnique로 ID로 조회하세요.
+    return this.prisma.user.findUnique({ where: { id } });
   }
 
   async getByEmail(email: string): Promise<User | null> {
-    // TODO: Prisma user.findUnique로 email로 조회하세요.
-    return null;
+    // TO-DO: Prisma user.findUnique로 email로 조회하세요.
+    return this.prisma.user.findUnique({ where: { email } });
   }
 
   async setAdmin(id: number, isAdmin: boolean): Promise<User> {
-    // TODO: Prisma user.update로 isAdmin을 업데이트하세요.
-    return {} as any;
+    // TO-DO: Prisma user.update로 isAdmin을 업데이트하세요.
+    return this.prisma.user.update({ where: { id }, data: { isAdmin } });
   }
 }
