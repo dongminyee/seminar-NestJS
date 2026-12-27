@@ -6,6 +6,7 @@ import {
   HttpCode,
   NotFoundException,
   Param,
+  ParseIntPipe,
   Patch,
   Post,
   Query,
@@ -44,10 +45,10 @@ export class CoursesController {
   constructor(
     private readonly coursesService: CoursesService,
     private readonly reviewsService: ReviewsService,
-  ) { }
+  ) {}
 
   // ===========================================================================
-  // TODO 14: CoursesController - 과목/리뷰 엔드포인트 구현하기
+  // TO-DO 14: CoursesController - 과목/리뷰 엔드포인트 구현하기
   // ===========================================================================
   // 이 컨트롤러는 'api/courses' 경로의 요청을 처리합니다.
   // 과목 검색, 강의별 리뷰 CRUD, 리뷰 확인 등 다양한 기능을 제공합니다.
@@ -131,7 +132,94 @@ export class CoursesController {
   //       커링 함수는 toReviewDTO(userId)(review) 형태로 호출합니다.
   // ===========================================================================
 
-  // TODO: 여기에 9개의 엔드포인트를 구현하세요.
+  // TO-DO: 여기에 9개의 엔드포인트를 구현하세요.
+
+  @Get()
+  @UseGuards(JwtAuthGuard)
+  @Public()
+  async courseFiltered(@Query() filter: CourseFindQueryDTO, @JWTUser() user?: JWTPayload) {
+    const course = await this.coursesService.findFiltered(filter, user?.id);
+    if (isCourseWithDeptAndLastSeenReviewArray(course)) return course.map(toCourseWithUnseenReviewDTO);
+    return course.map(courseWithDeptToCourseDTO);
+  }
+
+  @Get(':id')
+  @Public()
+  async courseWithLecture(@Param('id', ParseIntPipe) id: number) {
+    const course = await this.coursesService.getCourseWithLectures(id);
+    if (!course) throw new NotFoundException('Course not found');
+    return toCourseWithLecturesDTO(course);
+  }
+
+  @Get(':id/reviews')
+  @UseGuards(JwtAuthGuard)
+  @Public()
+  async reviewWithCourse(@Param('id', ParseIntPipe) id: number, @JWTUser() user?: JWTPayload) {
+    const reviews = await this.reviewsService.getReviewsWithLikesByCourseId(id, user?.id);
+    return reviews.map(toReviewWithLikesDTO(user?.id));
+  }
+
+  @Get('lectures/:lectureId/reviews')
+  @UseGuards(JwtAuthGuard)
+  @Public()
+  async reviewWithLecture(@Param('lectureId', ParseIntPipe) lectureId: number, @JWTUser() user?: JWTPayload) {
+    const reviews = await this.reviewsService.getReviewsWithLikesByLectureId(lectureId, user?.id);
+    return reviews.map(toReviewWithLikesDTO(user?.id));
+  }
+
+  @Post('lectures/:lectureId/reviews')
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(201)
+  async createReview(
+    @JWTUser() user: JWTPayload,
+    @Param('lectureId', ParseIntPipe) lectureId: number,
+    @Body() review: ReviewCreateBodyDTO,
+  ) {
+    const dto: CreateReviewDTO = { ...review, lectureId, userId: user.id };
+    return toReviewDTO(user.id)(await this.reviewsService.createReview(dto));
+  }
+
+  @Patch('lectures/:lectureId/reviews/:id')
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(200)
+  async patchReview(
+    @JWTUser() user: JWTPayload,
+    @Param('lectureId', ParseIntPipe) lectureId: number,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() review: ReviewUpdateBodyDTO,
+  ) {
+    const dto: UpdateReviewDTO = { ...review, id, lectureId, userId: user.id };
+    return toReviewDTO(user.id)(await this.reviewsService.updateReviewByUser(dto));
+  }
+
+  @Get('lectures/reviews/:reviewId')
+  @UseGuards(JwtAuthGuard)
+  @Public()
+  async reviewWithLikes(@Param('reviewId', ParseIntPipe) reviewId: number, @JWTUser() user?: JWTPayload) {
+    const review = await this.reviewsService.getReviewWithLikesById(reviewId, user?.id);
+    if (!review) throw new NotFoundException('Review not found');
+    return toReviewWithLikesDTO(user?.id)(review);
+  }
+
+  @Delete(':id/lectures/:lectureId/reviews/:reviewId')
+  @UseGuards(JwtAuthGuard, AdminGuard)
+  @HttpCode(204)
+  async deleteReview(
+    @JWTUser() user: JWTPayload,
+    @Param('id', ParseIntPipe) id: number,
+    @Param('lectureId', ParseIntPipe) lectureId: number,
+    @Param('reviewId', ParseIntPipe) reviewId: number,
+  ) {
+    return this.reviewsService.deleteReviewByAdmin(reviewId);
+  }
+
+  @Post(':id/reviews/seen')
+  @UseGuards(JwtAuthGuard)
+  async seenReview(@JWTUser() user: JWTPayload, @Param('id', ParseIntPipe) id: number) {
+    const review = await this.coursesService.userSawReviewOnCourse(id, user.id);
+    if (!review) return toUserLastSeenReviewOnCourseDTO({ userId: user.id, courseId: id, lastSeenReviewId: null });
+    return toUserLastSeenReviewOnCourseDTO(review);
+  }
 }
 
 function isCourseWithDeptAndLastSeenReviewArray(
