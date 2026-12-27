@@ -1,7 +1,7 @@
 import { createParamDecorator, ExecutionContext } from '@nestjs/common';
 
 // =============================================================================
-// TODO 12: 커스텀 파라미터 데코레이터 만들기
+// TO-DO 12: 커스텀 파라미터 데코레이터 만들기
 // =============================================================================
 // NestJS의 createParamDecorator를 사용하여 커스텀 파라미터 데코레이터를 만듭니다.
 //
@@ -20,6 +20,7 @@ import { createParamDecorator, ExecutionContext } from '@nestjs/common';
 // 힌트: createParamDecorator((data: unknown, ctx: ExecutionContext) => { ... })
 // =============================================================================
 export const JWTUser = createParamDecorator((data: unknown, ctx: ExecutionContext) => {
-  // TODO: 요청 객체에서 user 정보를 추출하여 반환하세요.
-  return null;
+  // TO-DO: 요청 객체에서 user 정보를 추출하여 반환하세요.
+  const request = ctx.switchToHttp().getRequest();
+  return request.user;
 });
