@@ -11,7 +11,7 @@ import { SemestersModule } from './semesters/semesters.module';
 import { TimetablesModule } from './timetables/timetables.module';
 
 // ===========================================================================
-// TODO 28: AppModule 루트 모듈 구성하기
+// TO-DO 28: AppModule 루트 모듈 구성하기
 // ===========================================================================
 // NestJS 애플리케이션의 루트 모듈입니다.
 // 모든 도메인 모듈을 imports 배열에 등록합니다.
@@ -29,9 +29,18 @@ import { TimetablesModule } from './timetables/timetables.module';
 // ===========================================================================
 
 @Module({
-  // TODO: imports, controllers, providers를 설정하세요.
-  imports: [],
+  // TO-DO: imports, controllers, providers를 설정하세요.
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true }),
+    UsersModule,
+    AuthModule,
+    CoursesModule,
+    ReviewsModule,
+    LecturesModule,
+    SemestersModule,
+    TimetablesModule,
+  ],
   controllers: [AppController],
   providers: [AppService],
 })
-export class AppModule { }
+export class AppModule {}
